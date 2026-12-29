@@ -1,36 +1,45 @@
-
 name: Build
- 
+
 on:
   push:
   pull_request:
   workflow_dispatch:
- 
+
 permissions:
   contents: read
- 
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
- 
+
+      - name: Extrair o projeto do zip
+        run: |
+          if [ ! -f build.gradle ]; then
+            zip=$(ls *.zip 2>/dev/null | sort -V | tail -n 1)
+            if [ -z "$zip" ]; then
+              echo "::error::Nem build.gradle nem .zip na raiz do repositório"
+              exit 1
+            fi
+            unzip -o "$zip" -x '.github/*'
+          fi
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
- 
+
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.8'
           cache-provider: basic
- 
+
       - run: gradle build --stacktrace
- 
+
       - uses: actions/upload-artifact@v7
         with:
           name: emotes-mod
           path: build/libs/*.jar
           if-no-files-found: error
- 
